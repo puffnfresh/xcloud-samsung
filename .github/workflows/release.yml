@@ -1,0 +1,53 @@
+name: Release extension
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set the extension version from the tag
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          jq --arg v "$version" '.version = $v' extension/manifest.json > manifest.tmp
+          mv manifest.tmp extension/manifest.json
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Pack
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          key=$RUNNER_TEMP/key.pem
+          (umask 077; printf '%s\n' "$CRX_PRIVATE_KEY" > "$key")
+          google-chrome --no-sandbox --user-data-dir="$RUNNER_TEMP/profile" \
+            --pack-extension="$PWD/extension" --pack-extension-key="$key"
+          mv extension.crx xcloud-samsung.crx
+          id=$(openssl rsa -in "$key" -pubout -outform DER 2>/dev/null | sha256sum | head -c 32 | tr 0-9a-f a-p)
+          rm "$key"
+          echo "EXTENSION_ID=$id" >> "$GITHUB_ENV"
+
+      - name: Write the update manifest
+        run: |
+          cat > updates.xml <<EOF
+          <?xml version='1.0' encoding='UTF-8'?>
+          <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+            <app appid='$EXTENSION_ID'>
+              <updatecheck codebase='https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/xcloud-samsung.crx' version='$VERSION' />
+            </app>
+          </gupdate>
+          EOF
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" xcloud-samsung.crx updates.xml \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Extension ID: \`$EXTENSION_ID\`"
