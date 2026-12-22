@@ -1,0 +1,22 @@
+{
+	"manifest_version": 3,
+	"name": "Xbox Cloud Gaming as a Samsung TV",
+	"version": "1.0",
+	"description": "Sign in to xCloud as the Samsung TV Xbox app.",
+	"permissions": ["declarativeNetRequest"],
+	"host_permissions": [
+		"https://*.xbox.com/*",
+		"https://*.gssv-play-prod.xboxlive.com/*"
+	],
+	"declarative_net_request": {
+		"rule_resources": [{ "id": "login", "enabled": true, "path": "rules.json" }]
+	},
+	"content_scripts": [
+		{
+			"matches": ["https://www.xbox.com/*", "https://play.xbox.com/*"],
+			"js": ["tizen.js"],
+			"run_at": "document_start",
+			"world": "MAIN"
+		}
+	]
+}

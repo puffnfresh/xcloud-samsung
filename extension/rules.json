@@ -1,0 +1,25 @@
+[
+	{
+		"id": 1,
+		"priority": 1,
+		"condition": {
+			"urlFilter": "||gssv-play-prod.xboxlive.com/v2/login/user",
+			"resourceTypes": ["xmlhttprequest"]
+		},
+		"action": {
+			"type": "modifyHeaders",
+			"requestHeaders": [
+				{
+					"header": "User-Agent",
+					"operation": "set",
+					"value": "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 108.0.5359.1/6.5 TV Safari/537.36 UWE/0.2.27108 FC4A1DA2-711C-4E9C-BC7F-047AF8A672EA"
+				},
+				{
+					"header": "x-ms-device-info",
+					"operation": "set",
+					"value": "{\"appInfo\":{\"env\":{\"nativeAppVersion\":\"4.55.962\"}}}"
+				}
+			]
+		}
+	}
+]
